@@ -1,86 +1,146 @@
 import json
+import pandas
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, HTTPException, Query
 from google.cloud import bigquery
 from google.oauth2 import service_account
 
 # --- Configuration ---
-# Replace with the path to your service account JSON key file
 KEY_PATH = "D:/practice/service-account.json"
-# Replace with your Google Cloud project ID
 PROJECT_ID = "automated-rune-470206-c6"
-# The public patents dataset
 DATASET_ID = "patents-public-data.patents.publications"
 
+# --- Authentication & BigQuery Client ---
+try:
+    credentials = service_account.Credentials.from_service_account_file(KEY_PATH)
+    client = bigquery.Client(credentials=credentials, project=PROJECT_ID)
+    print("Successfully connected to BigQuery.")
+except Exception as e:
+    print(f"FATAL: Could not authenticate with BigQuery. Error: {e}")
+    exit()
 
-def fetch_patent_data(search_term, limit=10):
+# --- FastAPI Application ---
+app = FastAPI(
+    title="Patent Data API",
+    description="An API to search and retrieve patent data from Google BigQuery.",
+    version="1.0.0",
+)
+
+origins = ["*"]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# --- API Endpoints ---
+
+@app.get("/health", tags=["General"])
+async def health_check():
     """
-    Fetches patent data from BigQuery based on a user-provided search term.
-
-    Args:
-        search_term (str): The term to search for in patent titles.
-        limit (int): The maximum number of results to return.
-
-    Returns:
-        str: A JSON string of the query results, or None if an error occurs.
+    A simple health check endpoint to confirm the API is running.
     """
+    return {"status": "ok"}
+
+
+@app.get("/search", tags=["Patents"])
+async def search_patents(
+    query: str = Query(..., min_length=3, description="Search term for patent titles."),
+    limit: int = Query(10, gt=0, le=100, description="Number of results to return."),
+):
+    """
+    Searches for patents by a query string in their titles.
+    """
+    print(f"Searching for patents with query='{query}' and limit={limit}...")
+
+    # ** SQL CORRECTED **
+    # Use ARRAY subqueries with UNNEST to correctly extract names from arrays of structs.
+    sql_query = f"""
+        SELECT
+            publication_number,
+            (SELECT text FROM UNNEST(title_localized) WHERE language = 'en' LIMIT 1) as title,
+            (SELECT ARRAY_AGG(h.name) FROM UNNEST(inventor_harmonized) h) as inventors,
+            (SELECT ARRAY_AGG(h.name) FROM UNNEST(assignee_harmonized) h) as assignees,
+            publication_date
+        FROM
+            `{DATASET_ID}`
+        WHERE
+            EXISTS(SELECT 1 FROM UNNEST(title_localized) WHERE LOWER(text) LIKE @search_term AND language = 'en')
+        LIMIT @limit
+    """
+
+    job_config = bigquery.QueryJobConfig(
+        query_parameters=[
+            bigquery.ScalarQueryParameter("search_term", "STRING", f"%{query.lower()}%"),
+            bigquery.ScalarQueryParameter("limit", "INT64", limit),
+        ]
+    )
+
     try:
-        # --- Authentication ---
-        credentials = service_account.Credentials.from_service_account_file(KEY_PATH)
-        client = bigquery.Client(credentials=credentials, project=PROJECT_ID)
-
-        # --- Construct a Parameterized Query ---
-        query = f"""
-            SELECT
-        publication_number,
-        title_localized.text AS title,
-        abstract_localized.text AS abstract,
-        inventor,
-        assignee,
-        publication_date,
-        cpc.code AS cpc_code
-    FROM
-        `{DATASET_ID}`,
-        UNNEST(title_localized) AS title_localized,
-        UNNEST(abstract_localized) AS abstract_localized,
-        UNNEST(cpc) AS cpc
-    WHERE
-        LOWER(title_localized.text) LIKE @search_term
-    LIMIT @limit
-        """
-
-        # --- Set Query Parameters ---
-        job_config = bigquery.QueryJobConfig(
-            query_parameters=[
-                bigquery.ScalarQueryParameter("search_term", "STRING", f"%{search_term.lower()}%"),
-                bigquery.ScalarQueryParameter("limit", "INT64", limit),
-            ]
-        )
-
-        # --- Execute the Query ---
-        print("Fetching data from BigQuery...")
-        query_job = client.query(query, job_config=job_config)
-
-        # --- Process and Format Results ---
-        results = query_job.result()  # Waits for the job to complete
+        query_job = client.query(sql_query, job_config=job_config)
+        results = query_job.result()
         df = results.to_dataframe()
-        json_results = df.to_json(orient="records", indent=4)
 
-        return json_results
+        json_string = df.to_json(orient="records", date_format="iso", default_handler=str)
+        return json.loads(json_string)
 
     except Exception as e:
-        print(f"An error occurred: {e}")
-        return None
+        print(f"An error occurred during search: {e}")
+        raise HTTPException(status_code=500, detail=f"An internal error occurred: {e}")
 
 
-if __name__ == "__main__":
-    user_input = input("Enter a search term for patent titles: ")
-    num_results = int(input("Enter the maximum number of results to fetch: "))
+@app.get("/patent/{publication_number}", tags=["Patents"])
+async def get_patent_details(publication_number: str):
+    """
+    Fetches detailed information for a single patent by its publication number.
+    """
+    print(f"Fetching details for patent: {publication_number}...")
 
-    if user_input:
-        patent_data_json = fetch_patent_data(user_input, num_results)
+    # ** SQL CORRECTED **
+    # Applied the same ARRAY subquery logic for all array-based fields.
+    sql_query = f"""
+        SELECT
+            publication_number,
+            family_id,
+            priority_date,
+            filing_date,
+            publication_date,
+            grant_date,
+            (SELECT text FROM UNNEST(title_localized) WHERE language = 'en' LIMIT 1) as title,
+            (SELECT text FROM UNNEST(abstract_localized) WHERE language = 'en' LIMIT 1) as abstract,
+            (SELECT text FROM UNNEST(description_localized) WHERE language = 'en' LIMIT 1) as description,
+            (SELECT text FROM UNNEST(claims_localized) WHERE language = 'en' LIMIT 1) as claims,
+            (SELECT ARRAY_AGG(h.name) FROM UNNEST(inventor_harmonized) h) as inventors,
+            (SELECT ARRAY_AGG(h.name) FROM UNNEST(assignee_harmonized) h) as assignees,
+            (SELECT ARRAY_AGG(i.code) FROM UNNEST(ipc) i) as ipc_codes
+        FROM
+            `{DATASET_ID}`
+        WHERE
+            publication_number = @pub_num
+        LIMIT 1
+    """
 
-        if patent_data_json:
-            # --- Store the data in a JSON file ---
-            output_filename = f"patent_data_{user_input.replace(' ', '_')}.json"
-            with open(output_filename, "w") as json_file:
-                json_file.write(patent_data_json)
-            print(f"Patent data successfully saved to {output_filename}")
+    job_config = bigquery.QueryJobConfig(
+        query_parameters=[
+            bigquery.ScalarQueryParameter("pub_num", "STRING", publication_number),
+        ]
+    )
+
+    try:
+        query_job = client.query(sql_query, job_config=job_config)
+        results = query_job.result()
+        df = results.to_dataframe()
+
+        if df.empty:
+            raise HTTPException(status_code=404, detail="Patent not found.")
+
+        json_string = df.to_json(orient="records", date_format="iso", default_handler=str)
+        return json.loads(json_string)[0]
+
+    except Exception as e:
+        print(f"An error occurred while fetching patent details: {e}")
+        raise HTTPException(status_code=500, detail=f"An internal error occurred: {e}")

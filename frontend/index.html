@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patent Search</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Patent Search Engine</h1>
+        
+        <!-- Search View -->
+        <div id="search-view">
+            <form id="search-form">
+                <input type="text" id="search-input" placeholder="Search for patents (e.g., 'robotics')..." required>
+                <button type="submit">Search</button>
+            </form>
+            <div id="results-container" class="results-container">
+                <!-- Search results will be dynamically inserted here -->
+            </div>
+        </div>
+
+        <!-- Detail View (hidden by default) -->
+        <div id="detail-view" class="hidden">
+            <button id="back-button">&larr; Back to Results</button>
+            <div id="patent-details">
+                <!-- Patent details will be dynamically inserted here -->
+            </div>
+        </div>
+        
+        <!-- Loading Indicator -->
+        <div id="loader" class="loader hidden"></div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

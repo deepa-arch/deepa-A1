@@ -1,0 +1,72 @@
+[
+    {
+        "publication_number":"US-8027328-B2",
+        "title":"Header compression in a wireless communication network",
+        "abstract":"In one embodiment, a relationship is determined between radio link protocol (RLP) sequence numbers in received RLP packets and real-time protocol (RTP) sequence numbers in RTP packets decompressed from the received RLP packets. An RTP sequence number associated with a compressed RTP packet is determined based on the determined relationship and at least one of the RLP sequence numbers of the received RLP packet or packets forming the compressed RTP packet. An RTP time stamp may be determined in a similar manner.",
+        "inventor":[
+            "YANG TOMAS S.",
+            "ZHANG QINQING"
+        ],
+        "assignee":[
+            "Alcatel Lucent"
+        ],
+        "publication_date":20110927,
+        "cpc_code":"H04L65\/65"
+    },
+    {
+        "publication_number":"US-8027328-B2",
+        "title":"Header compression in a wireless communication network",
+        "abstract":"In one embodiment, a relationship is determined between radio link protocol (RLP) sequence numbers in received RLP packets and real-time protocol (RTP) sequence numbers in RTP packets decompressed from the received RLP packets. An RTP sequence number associated with a compressed RTP packet is determined based on the determined relationship and at least one of the RLP sequence numbers of the received RLP packet or packets forming the compressed RTP packet. An RTP time stamp may be determined in a similar manner.",
+        "inventor":[
+            "YANG TOMAS S.",
+            "ZHANG QINQING"
+        ],
+        "assignee":[
+            "Alcatel Lucent"
+        ],
+        "publication_date":20110927,
+        "cpc_code":"H04L65\/65"
+    },
+    {
+        "publication_number":"US-8027328-B2",
+        "title":"Header compression in a wireless communication network",
+        "abstract":"In one embodiment, a relationship is determined between radio link protocol (RLP) sequence numbers in received RLP packets and real-time protocol (RTP) sequence numbers in RTP packets decompressed from the received RLP packets. An RTP sequence number associated with a compressed RTP packet is determined based on the determined relationship and at least one of the RLP sequence numbers of the received RLP packet or packets forming the compressed RTP packet. An RTP time stamp may be determined in a similar manner.",
+        "inventor":[
+            "YANG TOMAS S.",
+            "ZHANG QINQING"
+        ],
+        "assignee":[
+            "Alcatel Lucent"
+        ],
+        "publication_date":20110927,
+        "cpc_code":"H04L47\/34"
+    },
+    {
+        "publication_number":"US-8027328-B2",
+        "title":"Header compression in a wireless communication network",
+        "abstract":"In one embodiment, a relationship is determined between radio link protocol (RLP) sequence numbers in received RLP packets and real-time protocol (RTP) sequence numbers in RTP packets decompressed from the received RLP packets. An RTP sequence number associated with a compressed RTP packet is determined based on the determined relationship and at least one of the RLP sequence numbers of the received RLP packet or packets forming the compressed RTP packet. An RTP time stamp may be determined in a similar manner.",
+        "inventor":[
+            "YANG TOMAS S.",
+            "ZHANG QINQING"
+        ],
+        "assignee":[
+            "Alcatel Lucent"
+        ],
+        "publication_date":20110927,
+        "cpc_code":"H04L47\/34"
+    },
+    {
+        "publication_number":"US-8027328-B2",
+        "title":"Header compression in a wireless communication network",
+        "abstract":"In one embodiment, a relationship is determined between radio link protocol (RLP) sequence numbers in received RLP packets and real-time protocol (RTP) sequence numbers in RTP packets decompressed from the received RLP packets. An RTP sequence number associated with a compressed RTP packet is determined based on the determined relationship and at least one of the RLP sequence numbers of the received RLP packet or packets forming the compressed RTP packet. An RTP time stamp may be determined in a similar manner.",
+        "inventor":[
+            "YANG TOMAS S.",
+            "ZHANG QINQING"
+        ],
+        "assignee":[
+            "Alcatel Lucent"
+        ],
+        "publication_date":20110927,
+        "cpc_code":"H04L69\/10"
+    }
+]
