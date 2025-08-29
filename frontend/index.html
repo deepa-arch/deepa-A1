@@ -13,24 +13,60 @@
         <!-- Search View -->
         <div id="search-view">
             <form id="search-form">
-                <input type="text" id="search-input" placeholder="Search for patents (e.g., 'robotics')..." required>
+                <input type="text" id="search-input" placeholder="Search for patents..." required>
                 <button type="submit">Search</button>
             </form>
-            <div id="results-container" class="results-container">
-                <!-- Search results will be dynamically inserted here -->
+
+            <div class="controls-container">
+                <div>
+                    <label for="sort-select">Sort by:</label>
+                    <select id="sort-select">
+                        <option value="date_desc">Newest First</option>
+                        <option value="date_asc">Oldest First</option>
+                        <option value="title_asc">Title (A-Z)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="limit-select">Results per page:</label>
+                    <select id="limit-select">
+                        <option value="10">10</option>
+                        <option value="25" selected>25</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="results-info"></div>
+            <div class="table-container">
+                <table id="results-table">
+                    <thead>
+                        <tr>
+                            <th>Publication Number</th>
+                            <th>Title</th>
+                            <th>Date</th>
+                            <th>Applicants</th>
+                            <th>Abstract</th>
+                        </tr>
+                    </thead>
+                    <tbody id="results-body">
+                        <!-- Search results will be dynamically inserted here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="pagination-container">
+                <!-- Pagination controls will be inserted here -->
             </div>
         </div>
 
-        <!-- Detail View (hidden by default) -->
+        <!-- Detail View (unchanged) -->
         <div id="detail-view" class="hidden">
-            <button id="back-button">&larr; Back to Results</button>
-            <div id="patent-details">
-                <!-- Patent details will be dynamically inserted here -->
-            </div>
+            <button id="back-button">&larr; Back to Search</button>
+            <div id="patent-details"></div>
         </div>
         
-        <!-- Loading Indicator -->
         <div id="loader" class="loader hidden"></div>
+        <div id="no-results" class="hidden"><p>No results found.</p></div>
     </div>
 
     <script src="script.js"></script>

@@ -5,125 +5,47 @@ body {
     margin: 0;
     padding: 20px;
 }
+.container { max-width: 1200px; margin: 0 auto; background-color: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+h1 { text-align: center; color: #2c3e50; margin-bottom: 30px; }
 
-.container {
-    max-width: 900px;
-    margin: 0 auto;
-    background-color: #fff;
-    padding: 30px;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-}
+/* --- Forms & Controls --- */
+#search-form { display: flex; gap: 10px; margin-bottom: 20px; }
+#search-input { flex-grow: 1; padding: 12px 15px; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; }
+button { padding: 12px 20px; font-size: 16px; background-color: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer; transition: background-color 0.2s; }
+button:hover:not(:disabled) { background-color: #2980b9; }
+button:disabled { background-color: #bdc3c7; cursor: not-allowed; }
+.controls-container { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding: 10px; background-color: #f9f9f9; border-radius: 4px; }
+select { padding: 8px; border-radius: 4px; border: 1px solid #ccc; }
 
-h1 {
-    text-align: center;
-    color: #2c3e50;
-    margin-bottom: 30px;
-}
+/* --- Table Results --- */
+#results-info { margin-bottom: 10px; color: #7f8c8d; }
+.table-container { overflow-x: auto; }
+#results-table { width: 100%; border-collapse: collapse; }
+#results-table th, #results-table td { padding: 12px; border: 1px solid #e0e0e0; text-align: left; }
+#results-table th { background-color: #ecf0f1; font-weight: 600; }
+#results-table tbody tr { cursor: pointer; transition: background-color 0.2s; }
+#results-table tbody tr:hover { background-color: #f5f5f5; }
+.abstract-cell { max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* --- Form --- */
-#search-form {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 30px;
-}
+/* --- Pagination --- */
+#pagination-container { display: flex; justify-content: center; align-items: center; gap: 15px; margin-top: 25px; }
 
-#search-input {
-    flex-grow: 1;
-    padding: 12px 15px;
-    font-size: 16px;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-}
+/* --- Detail View --- */
+#detail-view { /* ... existing styles ... */ }
+#back-button { margin-bottom: 20px; }
+#patent-details h2 { margin-top: 0; color: #2c3e50; }
+#patent-details h3 { margin-top: 25px; border-bottom: 2px solid #ecf0f1; padding-bottom: 5px; }
+#patent-details p, #patent-details ul { line-height: 1.6; }
 
-button {
-    padding: 12px 20px;
-    font-size: 16px;
-    background-color: #3498db;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: background-color 0.2s;
-}
-
-button:hover {
-    background-color: #2980b9;
-}
-
-#back-button {
-    margin-bottom: 20px;
-}
-
-/* --- Results --- */
-.results-container {
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-}
-
-.result-item {
-    padding: 15px;
-    border: 1px solid #e0e0e0;
-    border-radius: 5px;
-    cursor: pointer;
-    transition: background-color 0.2s, box-shadow 0.2s;
-}
-
-.result-item:hover {
-    background-color: #ecf0f1;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
-}
-
-.result-item h3 {
-    margin: 0 0 5px 0;
-    color: #2980b9;
-}
-
-.result-item p {
-    margin: 0;
-    font-size: 14px;
-    color: #7f8c8d;
-}
-
-/* --- Details --- */
-#patent-details h2 {
-    margin-top: 0;
-    color: #2c3e50;
-}
-
-#patent-details h3 {
-    margin-top: 25px;
-    color: #34495e;
-    border-bottom: 2px solid #ecf0f1;
-    padding-bottom: 5px;
-}
-
-#patent-details p, #patent-details ul {
-    line-height: 1.6;
-    color: #555;
-}
-
-#patent-details ul {
-    padding-left: 20px;
+/* --- Highlighting --- */
+mark {
+    background-color: #fcf8e3; /* A soft yellow */
+    padding: 2px 4px;
+    border-radius: 3px;
+    color: #333;
 }
 
 /* --- Utility --- */
-.hidden {
-    display: none;
-}
-
-.loader {
-    border: 5px solid #f3f3f3;
-    border-top: 5px solid #3498db;
-    border-radius: 50%;
-    width: 40px;
-    height: 40px;
-    animation: spin 1s linear infinite;
-    margin: 30px auto;
-}
-
-@keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-}
+.hidden { display: none !important; }
+.loader { border: 5px solid #f3f3f3; border-top: 5px solid #3498db; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 40px auto; }
+@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }

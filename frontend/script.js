@@ -1,48 +1,112 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // --- Configuration ---
+    // --- Configuration & State ---
     const API_BASE_URL = 'http://127.0.0.1:8000';
+    let state = {
+        query: '',
+        page: 1,
+        limit: 25,
+        sort: 'date_desc',
+        totalPages: 1,
+    };
 
     // --- DOM Elements ---
     const searchForm = document.getElementById('search-form');
     const searchInput = document.getElementById('search-input');
-    const resultsContainer = document.getElementById('results-container');
+    const sortSelect = document.getElementById('sort-select');
+    const limitSelect = document.getElementById('limit-select');
     const loader = document.getElementById('loader');
+    
+    const resultsInfo = document.getElementById('results-info');
+    const tableBody = document.getElementById('results-body');
+    const paginationContainer = document.getElementById('pagination-container');
+    const noResults = document.getElementById('no-results');
 
     const searchView = document.getElementById('search-view');
     const detailView = document.getElementById('detail-view');
-    const patentDetailsContainer = document.getElementById('patent-details');
     const backButton = document.getElementById('back-button');
+    const patentDetailsContainer = document.getElementById('patent-details');
 
-    // --- Functions ---
-    const showLoader = (show) => {
-        loader.classList.toggle('hidden', !show);
+    // --- NEW: Highlighting Function ---
+    /**
+     * Wraps all occurrences of query keywords in a text with <mark> tags.
+     * @param {string} text - The text to highlight within.
+     * @param {string} query - The user's search query.
+     * @returns {string} - The text with HTML <mark> tags around keywords.
+     */
+    const highlightKeywords = (text, query) => {
+        if (!query || !text) {
+            return text;
+        }
+        // Escape special regex characters from the user query
+        const escapedQuery = query.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+        // Create a regex to find all query words, case-insensitively
+        const regex = new RegExp(escapedQuery.split(' ').join('|'), 'gi');
+        return text.replace(regex, (match) => `<mark>${match}</mark>`);
     };
 
-    const displayResults = (patents) => {
-        resultsContainer.innerHTML = ''; // Clear previous results
-        if (!patents || patents.length === 0) {
-            resultsContainer.innerHTML = '<p>No results found.</p>';
-            return;
-        }
+    // --- Main Fetch Function (Unchanged) ---
+    const fetchAndRenderResults = async () => {
+        if (!state.query) return;
 
+        showLoader(true);
+        tableBody.innerHTML = '';
+        noResults.classList.add('hidden');
+        paginationContainer.innerHTML = '';
+        resultsInfo.innerHTML = '';
+
+        try {
+            const url = `${API_BASE_URL}/search?query=${encodeURIComponent(state.query)}&limit=${state.limit}&page=${state.page}&sort=${state.sort}`;
+            const response = await fetch(url);
+
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+            const data = await response.json();
+
+            state.totalPages = data.total_pages;
+
+            if (data.patents && data.patents.length > 0) {
+                renderTable(data.patents);
+                updatePagination(data);
+            } else {
+                noResults.classList.remove('hidden');
+            }
+        } catch (error) {
+            console.error('Fetch failed:', error);
+            resultsInfo.innerHTML = 'An error occurred while fetching data.';
+        } finally {
+            showLoader(false);
+        }
+    };
+
+    // --- UPDATED: Rendering Functions ---
+    const renderTable = (patents) => {
         patents.forEach(patent => {
-            const item = document.createElement('div');
-            item.className = 'result-item';
-            // Store the publication number in a data attribute
-            item.dataset.pubNo = patent.publication_number; 
+            const row = document.createElement('tr');
+            row.dataset.pubNo = patent.publication_number; // For click event
             
-            item.innerHTML = `
-                <h3>${patent.title || 'No Title Available'}</h3>
-                <p><strong>Publication No:</strong> ${patent.publication_number}</p>
-                <p><strong>Assignees:</strong> ${patent.assignees?.join(', ') || 'N/A'}</p>
+            // Apply highlighting to title and abstract before rendering
+            const titleHtml = highlightKeywords(patent.title || 'N/A', state.query);
+            const abstractHtml = highlightKeywords(patent.abstract || 'N/A', state.query);
+
+            row.innerHTML = `
+                <td>${patent.publication_number}</td>
+                <td>${titleHtml}</td>
+                <td>${patent.publication_date ? new Date(patent.publication_date).toLocaleDateString() : 'N/A'}</td>
+                <td>${patent.assignees?.join(', ') || 'N/A'}</td>
+                <td class="abstract-cell">${abstractHtml}</td>
             `;
-            resultsContainer.appendChild(item);
+            tableBody.appendChild(row);
         });
     };
-
+    
+    // UPDATED displayPatentDetail function
     const displayPatentDetail = (patent) => {
+        // Also apply highlighting in the detail view for consistency
+        const titleHtml = highlightKeywords(patent.title || 'No Title Available', state.query);
+        const abstractHtml = highlightKeywords(patent.abstract || 'Not available.', state.query);
+        const claimsHtml = highlightKeywords(patent.claims || 'Not available.', state.query);
+
         patentDetailsContainer.innerHTML = `
-            <h2>${patent.title || 'No Title Available'}</h2>
+            <h2>${titleHtml}</h2>
             <p><strong>Publication Number:</strong> ${patent.publication_number}</p>
             <p><strong>Publication Date:</strong> ${patent.publication_date ? new Date(patent.publication_date).toLocaleDateString() : 'N/A'}</p>
             
@@ -53,61 +117,76 @@ document.addEventListener('DOMContentLoaded', () => {
             <ul>${patent.assignees?.map(a => `<li>${a}</li>`).join('') || '<li>N/A</li>'}</ul>
 
             <h3>Abstract</h3>
-            <p>${patent.abstract || 'Not available.'}</p>
+            <p>${abstractHtml}</p>
 
             <h3>Claims</h3>
-            <p>${patent.claims || 'Not available.'}</p>
+            <p>${claimsHtml}</p>
         `;
         // Switch views
         searchView.classList.add('hidden');
         detailView.classList.remove('hidden');
     };
 
-    // --- Event Listeners ---
-    searchForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const query = searchInput.value.trim();
-        if (!query) return;
 
-        showLoader(true);
-        resultsContainer.innerHTML = '';
-        try {
-            const response = await fetch(`${API_BASE_URL}/search?query=${encodeURIComponent(query)}&limit=25`);
-            if (!response.ok) {
-                throw new Error('Network response was not ok');
-            }
-            const data = await response.json();
-            displayResults(data);
-        } catch (error) {
-            console.error('Search failed:', error);
-            resultsContainer.innerHTML = '<p>Error fetching search results. Please try again later.</p>';
-        } finally {
-            showLoader(false);
+    const updatePagination = (data) => {
+        const { total_results, page, limit, total_pages } = data;
+        if (total_results === 0) return;
+        const start = (page - 1) * limit + 1;
+        const end = Math.min(page * limit, total_results);
+        resultsInfo.textContent = `Showing ${start}-${end} of ${total_results} results.`;
+        const prevButton = document.createElement('button');
+        prevButton.textContent = 'Previous';
+        prevButton.disabled = page === 1;
+        prevButton.addEventListener('click', () => { state.page--; fetchAndRenderResults(); });
+        const nextButton = document.createElement('button');
+        nextButton.textContent = 'Next';
+        nextButton.disabled = page === total_pages;
+        nextButton.addEventListener('click', () => { state.page++; fetchAndRenderResults(); });
+        const pageInfo = document.createElement('span');
+        pageInfo.textContent = `Page ${page} of ${total_pages}`;
+        paginationContainer.innerHTML = ''; // Clear previous
+        paginationContainer.append(prevButton, pageInfo, nextButton);
+    };
+
+    const showLoader = (show) => loader.classList.toggle('hidden', !show);
+    
+    // --- Event Listeners ---
+    searchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const newQuery = searchInput.value.trim();
+        if (newQuery) {
+            state.query = newQuery;
+            state.page = 1;
+            fetchAndRenderResults();
         }
     });
 
-    resultsContainer.addEventListener('click', async (e) => {
-        // Use event delegation to find the clicked result item
-        const resultItem = e.target.closest('.result-item');
-        if (!resultItem) return;
+    sortSelect.addEventListener('change', () => {
+        state.sort = sortSelect.value;
+        state.page = 1;
+        fetchAndRenderResults();
+    });
 
-        const pubNo = resultItem.dataset.pubNo;
+    limitSelect.addEventListener('change', () => {
+        state.limit = parseInt(limitSelect.value, 10);
+        state.page = 1;
+        fetchAndRenderResults();
+    });
+
+    tableBody.addEventListener('click', async (e) => {
+        const row = e.target.closest('tr');
+        if (!row || !row.dataset.pubNo) return;
+        
+        const pubNo = row.dataset.pubNo;
         showLoader(true);
         try {
             const response = await fetch(`${API_BASE_URL}/patent/${pubNo}`);
-            if (!response.ok) {
-                if (response.status === 404) {
-                    alert('Patent details not found.');
-                } else {
-                    throw new Error('Network response was not ok');
-                }
-                return;
-            }
             const data = await response.json();
+            // Call the updated detail display function
             displayPatentDetail(data);
         } catch (error) {
-            console.error('Failed to fetch patent details:', error);
-            alert('Error fetching patent details.');
+            console.error('Error fetching detail:', error);
+            alert('Could not fetch patent details.');
         } finally {
             showLoader(false);
         }
