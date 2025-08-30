@@ -26,25 +26,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const backButton = document.getElementById('back-button');
     const patentDetailsContainer = document.getElementById('patent-details');
 
-    // --- NEW: Highlighting Function ---
-    /**
-     * Wraps all occurrences of query keywords in a text with <mark> tags.
-     * @param {string} text - The text to highlight within.
-     * @param {string} query - The user's search query.
-     * @returns {string} - The text with HTML <mark> tags around keywords.
-     */
+    // --- Highlighting Function ---
     const highlightKeywords = (text, query) => {
         if (!query || !text) {
             return text;
         }
-        // Escape special regex characters from the user query
         const escapedQuery = query.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-        // Create a regex to find all query words, case-insensitively
         const regex = new RegExp(escapedQuery.split(' ').join('|'), 'gi');
         return text.replace(regex, (match) => `<mark>${match}</mark>`);
     };
 
-    // --- Main Fetch Function (Unchanged) ---
+    // --- Main Fetch Function ---
     const fetchAndRenderResults = async () => {
         if (!state.query) return;
 
@@ -81,26 +73,26 @@ document.addEventListener('DOMContentLoaded', () => {
     const renderTable = (patents) => {
         patents.forEach(patent => {
             const row = document.createElement('tr');
-            row.dataset.pubNo = patent.publication_number; // For click event
+            row.dataset.pubNo = patent.publication_number; 
             
-            // Apply highlighting to title and abstract before rendering
             const titleHtml = highlightKeywords(patent.title || 'N/A', state.query);
             const abstractHtml = highlightKeywords(patent.abstract || 'N/A', state.query);
 
+            // --- THE ONLY JAVASCRIPT CHANGE IS ADDING THE EXPIRY DATE CELL HERE ---
             row.innerHTML = `
                 <td>${patent.publication_number}</td>
                 <td>${titleHtml}</td>
                 <td>${patent.publication_date ? new Date(patent.publication_date).toLocaleDateString() : 'N/A'}</td>
                 <td>${patent.assignees?.join(', ') || 'N/A'}</td>
+                <td>${patent.expiry_date ? new Date(patent.expiry_date).toLocaleDateString() : 'N/A'}</td>
                 <td class="abstract-cell">${abstractHtml}</td>
             `;
             tableBody.appendChild(row);
         });
     };
     
-    // UPDATED displayPatentDetail function
+    // Unchanged displayPatentDetail function
     const displayPatentDetail = (patent) => {
-        // Also apply highlighting in the detail view for consistency
         const titleHtml = highlightKeywords(patent.title || 'No Title Available', state.query);
         const abstractHtml = highlightKeywords(patent.abstract || 'Not available.', state.query);
         const claimsHtml = highlightKeywords(patent.claims || 'Not available.', state.query);
@@ -122,7 +114,6 @@ document.addEventListener('DOMContentLoaded', () => {
             <h3>Claims</h3>
             <p>${claimsHtml}</p>
         `;
-        // Switch views
         searchView.classList.add('hidden');
         detailView.classList.remove('hidden');
     };
@@ -144,13 +135,13 @@ document.addEventListener('DOMContentLoaded', () => {
         nextButton.addEventListener('click', () => { state.page++; fetchAndRenderResults(); });
         const pageInfo = document.createElement('span');
         pageInfo.textContent = `Page ${page} of ${total_pages}`;
-        paginationContainer.innerHTML = ''; // Clear previous
+        paginationContainer.innerHTML = '';
         paginationContainer.append(prevButton, pageInfo, nextButton);
     };
 
     const showLoader = (show) => loader.classList.toggle('hidden', !show);
     
-    // --- Event Listeners ---
+    // --- Event Listeners (all unchanged) ---
     searchForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const newQuery = searchInput.value.trim();
@@ -182,7 +173,6 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch(`${API_BASE_URL}/patent/${pubNo}`);
             const data = await response.json();
-            // Call the updated detail display function
             displayPatentDetail(data);
         } catch (error) {
             console.error('Error fetching detail:', error);
